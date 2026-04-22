@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cálculo Yermista</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="app-shell">
+    <section id="lobby-screen" class="screen active" aria-label="Lobby principal">
+      <img src="logo.png" alt="Logo de Cálculo Yermista" class="logo logo-lobby">
+      <h1>Cálculo Yermista</h1>
+      <p class="subtitle">Entrena tu agilidad mental con operaciones rápidas.</p>
+      <div class="lobby-actions">
+        <button class="mode-button" data-mode="sum">Sumas 1-10</button>
+        <button class="mode-button secondary" data-mode="subtract">Restas 1-10</button>
+      </div>
+      <div class="record-card">
+        <span>Récord de sumas: <strong id="lobby-best-sum">0</strong></span>
+        <span>Récord de restas: <strong id="lobby-best-subtract">0</strong></span>
+      </div>
+    </section>
+
+    <section id="game-screen" class="screen" aria-label="Pantalla de juego">
+      <img src="logo.png" alt="Logo de Cálculo Yermista" class="logo logo-game">
+      <div class="hud">
+        <div class="score-panel">
+          <span>Modo</span>
+          <strong id="mode-label">Sumas 1-10</strong>
+        </div>
+        <div class="score-panel">
+          <span>Puntaje</span>
+          <strong id="score">0</strong>
+        </div>
+        <div class="score-panel">
+          <span>Récord</span>
+          <strong id="best-score">0</strong>
+        </div>
+      </div>
+
+      <div class="problem-card">
+        <div id="operation" class="operation" aria-live="polite">1 + 1</div>
+        <form id="answer-form" autocomplete="off">
+          <label for="answer-input" class="sr-only">Escribe tu respuesta</label>
+          <input
+            id="answer-input"
+            type="number"
+            inputmode="numeric"
+            placeholder="Tu respuesta"
+            aria-label="Tu respuesta"
+          >
+          <button type="submit" class="submit-button">Responder</button>
+        </form>
+      </div>
+
+      <div class="timer-wrap" aria-label="Tiempo restante">
+        <div class="timer-bar">
+          <div id="timer-fill" class="timer-fill"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="end-screen" class="screen" aria-label="Pantalla final">
+      <img src="logo.png" alt="Logo de Cálculo Yermista" class="logo logo-game">
+      <h2>Tiempo terminado</h2>
+      <div class="results-card">
+        <p>Puntaje final: <strong id="final-score">0</strong></p>
+        <p>Récord: <strong id="final-best-score">0</strong></p>
+      </div>
+      <div class="end-actions">
+        <button id="retry-button" class="mode-button">Volver a intentar</button>
+        <button id="back-button" class="mode-button secondary">Ir al lobby</button>
+      </div>
+    </section>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
