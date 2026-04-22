@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Calculo Yermista</title>
+  <style>
+    :root {
+      --blue: #b9dcff;
+      --purple: #d7c4ff;
+      --green: #c9f5d6;
+      --mint: #dffcf2;
+      --pink: #f6dcff;
+      --text: #27405e;
+      --text-soft: rgba(39, 64, 94, 0.72);
+      --card: rgba(255, 255, 255, 0.68);
+      --card-strong: rgba(255, 255, 255, 0.86);
+      --correct: #31b26b;
+      --wrong: #ef5d75;
+      --shadow: 0 24px 60px rgba(82, 102, 153, 0.16);
+      --radius-xl: 30px;
+      --radius-lg: 22px;
+      --transition: 0.35s ease;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      font-family: "Trebuchet MS", "Segoe UI", sans-serif;
+      color: var(--text);
+    }
+
+    body {
+      overflow-x: hidden;
+      overflow-y: auto;
+      background: linear-gradient(-45deg, #bfe0ff, #ded0ff, #cef5d8, #f7e0ff);
+      background-size: 400% 400%;
+      animation: gradientShift 18s ease infinite;
+      position: relative;
+    }
+
+    body::before,
+    body::after {
+      content: "";
+      position: fixed;
+      inset: auto;
+      border-radius: 50%;
+      filter: blur(18px);
+      opacity: 0.58;
+      pointer-events: none;
+    }
+
+    body::before {
+      width: 320px;
+      height: 320px;
+      top: -80px;
+      right: -80px;
+      background: rgba(255, 255, 255, 0.34);
+      animation: floatBlob 12s ease-in-out infinite;
+    }
+
+    body::after {
+      width: 280px;
+      height: 280px;
+      bottom: -90px;
+      left: -70px;
+      background: rgba(185, 220, 255, 0.42);
+      animation: floatBlob 15s ease-in-out infinite reverse;
+    }
+
+    @keyframes gradientShift {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    @keyframes floatBlob {
+      0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+      50% { transform: translate3d(18px, -24px, 0) scale(1.08); }
+    }
+
+    @keyframes pulseSuccess {
+      0% { transform: scale(1); box-shadow: 0 0 0 rgba(49, 178, 107, 0); }
+      35% { transform: scale(1.05); box-shadow: 0 0 26px rgba(49, 178, 107, 0.35); }
+      100% { transform: scale(1); box-shadow: 0 0 0 rgba(49, 178, 107, 0); }
+    }
+
+    @keyframes pulseError {
+      0% { transform: scale(1); box-shadow: 0 0 0 rgba(239, 93, 117, 0); }
+      35% { transform: scale(1.05); box-shadow: 0 0 26px rgba(239, 93, 117, 0.3); }
+      100% { transform: scale(1); box-shadow: 0 0 0 rgba(239, 93, 117, 0); }
+    }
+
+    .app-shell {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 32px 24px 40px;
+    }
+
+    .panel {
+      width: min(100%, 860px);
+      min-height: min(720px, calc(100vh - 48px));
+      padding: 26px;
+      border-radius: 36px;
+      background: rgba(255, 255, 255, 0.28);
+      border: 1px solid rgba(255, 255, 255, 0.45);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(18px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .view {
+      width: 100%;
+      max-width: 760px;
+      display: none;
+      opacity: 0;
+      transform: translateY(12px);
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+
+    .view.active {
+      display: block;
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid rgba(255, 255, 255, 0.6);
+      border-radius: var(--radius-xl);
+      box-shadow: var(--shadow);
+      padding: 28px;
+      backdrop-filter: blur(12px);
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 26px;
+      text-align: center;
+    }
+
+    .brain-logo {
+      width: clamp(120px, 18vw, 160px);
+      filter: drop-shadow(0 16px 22px rgba(91, 118, 157, 0.16));
+    }
+
+    h1, h2, p {
+      margin: 0;
+    }
+
+    .title {
+      font-size: clamp(2rem, 5vw, 3.4rem);
+      letter-spacing: 0.04em;
+    }
+
+    .subtitle {
+      color: var(--text-soft);
+      font-size: 1rem;
+      line-height: 1.5;
+      max-width: 560px;
+    }
+
+    .mode-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      margin-top: 28px;
+    }
+
+    button {
+      border: none;
+      cursor: pointer;
+      border-radius: 22px;
+      padding: 18px 22px;
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--text);
+      transition: transform var(--transition), box-shadow var(--transition), background var(--transition), color var(--transition);
+      box-shadow: 0 14px 28px rgba(110, 131, 175, 0.14);
+    }
+
+    button:hover {
+      transform: translateY(-2px) scale(1.01);
+      box-shadow: 0 18px 34px rgba(110, 131, 175, 0.18);
+    }
+
+    button:active {
+      transform: translateY(0) scale(0.99);
+    }
+
+    .mode-button {
+      min-height: 84px;
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.95), rgba(215, 196, 255, 0.82));
+    }
+
+    .mode-button:hover {
+      background: linear-gradient(135deg, rgba(201, 245, 214, 0.92), rgba(185, 220, 255, 0.95));
+    }
+
+    .record-chip {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 18px;
+      padding: 10px 18px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.72);
+      color: var(--text-soft);
+      font-weight: 700;
+    }
+
+    .game-shell {
+      display: grid;
+      gap: 18px;
+      align-items: stretch;
+    }
+
+    .game-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      flex: 1 1 180px;
+      background: var(--card-strong);
+      border: 1px solid rgba(255, 255, 255, 0.7);
+      border-radius: 20px;
+      padding: 14px 18px;
+      box-shadow: 0 10px 26px rgba(110, 131, 175, 0.12);
+    }
+
+    .pill-label {
+      display: block;
+      font-size: 0.85rem;
+      color: var(--text-soft);
+      margin-bottom: 4px;
+    }
+
+    .pill-value {
+      font-size: 1.6rem;
+      font-weight: 800;
+    }
+
+    .operation-card {
+      min-height: 350px;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.76), rgba(255, 255, 255, 0.55));
+      position: relative;
+      overflow: hidden;
+    }
+
+    .operation-card::before {
+      content: "";
+      position: absolute;
+      inset: 18px;
+      border-radius: 24px;
+      border: 1px dashed rgba(127, 155, 189, 0.24);
+      pointer-events: none;
+    }
+
+    .operation-stack {
+      width: min(100%, 420px);
+      display: grid;
+      gap: 22px;
+      justify-items: center;
+      position: relative;
+      z-index: 1;
+    }
+
+    .operation-text {
+      font-size: clamp(3rem, 11vw, 5.8rem);
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      transition: color 0.25s ease, transform 0.25s ease;
+      min-height: 1.2em;
+    }
+
+    .operation-text.correct {
+      color: var(--correct);
+      animation: pulseSuccess 0.38s ease;
+    }
+
+    .operation-text.wrong {
+      color: var(--wrong);
+      animation: pulseError 0.38s ease;
+    }
+
+    .answer-input {
+      width: min(100%, 280px);
+      border: 2px solid rgba(185, 220, 255, 0.7);
+      border-radius: 22px;
+      padding: 18px 20px;
+      text-align: center;
+      font-size: 2rem;
+      font-weight: 800;
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.95);
+      box-shadow: inset 0 2px 10px rgba(185, 220, 255, 0.16);
+      transition: border-color var(--transition), box-shadow var(--transition), transform var(--transition), color 0.2s ease;
+    }
+
+    .answer-input:focus {
+      outline: none;
+      border-color: rgba(113, 169, 255, 0.9);
+      box-shadow: 0 0 0 5px rgba(185, 220, 255, 0.42);
+      transform: scale(1.01);
+    }
+
+    .answer-input.correct {
+      color: var(--correct);
+      border-color: rgba(49, 178, 107, 0.55);
+      box-shadow: 0 0 0 5px rgba(49, 178, 107, 0.14);
+    }
+
+    .answer-input.wrong {
+      color: var(--wrong);
+      border-color: rgba(239, 93, 117, 0.52);
+      box-shadow: 0 0 0 5px rgba(239, 93, 117, 0.14);
+    }
+
+    .helper-text {
+      color: var(--text-soft);
+      font-size: 0.98rem;
+    }
+
+    .timer-wrap {
+      display: grid;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    .timer-bar {
+      width: 100%;
+      height: 24px;
+      border-radius: 999px;
+      overflow: hidden;
+      background: rgba(255, 255, 255, 0.56);
+      box-shadow: inset 0 3px 10px rgba(93, 117, 158, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.76);
+    }
+
+    .timer-fill {
+      width: 100%;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, #84c7ff, #bba3ff, #a8ebb9);
+      transition: width 0.12s linear, filter 0.25s ease;
+      transform-origin: left center;
+    }
+
+    .timer-fill.low {
+      filter: saturate(1.15) brightness(0.95);
+    }
+
+    .result-grid {
+      display: grid;
+      gap: 16px;
+      margin: 28px 0;
+    }
+
+    .result-box {
+      padding: 22px;
+      border-radius: var(--radius-lg);
+      background: rgba(255, 255, 255, 0.74);
+      box-shadow: 0 14px 28px rgba(110, 131, 175, 0.12);
+      text-align: center;
+    }
+
+    .result-number {
+      display: block;
+      font-size: clamp(2.4rem, 10vw, 4.6rem);
+      font-weight: 900;
+      margin-top: 10px;
+    }
+
+    .action-row {
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .primary-action {
+      background: linear-gradient(135deg, rgba(201, 245, 214, 0.96), rgba(185, 220, 255, 0.96));
+    }
+
+    .primary-action:hover {
+      background: linear-gradient(135deg, rgba(185, 220, 255, 0.96), rgba(215, 196, 255, 0.96));
+    }
+
+    .secondary-action {
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.94), rgba(246, 220, 255, 0.88));
+    }
+
+    .secondary-action:hover {
+      background: linear-gradient(135deg, rgba(223, 252, 242, 0.96), rgba(255, 255, 255, 0.96));
+    }
+
+    @media (max-width: 720px) {
+      body {
+        overflow-x: hidden;
+        overflow-y: auto;
+      }
+
+      .panel {
+        min-height: auto;
+        padding: 16px;
+      }
+
+      .card {
+        padding: 22px 18px;
+      }
+
+      .mode-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .operation-card {
+        min-height: 300px;
+      }
+
+      .action-row {
+        flex-direction: column;
+      }
+
+      button {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app-shell">
+    <section class="panel">
+      <div id="lobbyView" class="view active">
+        <div class="card">
+          <div class="brand">
+            <img class="brain-logo" src="./logo.png" alt="Logo Calculo Yermista">
+            <div>
+              <h1 class="title">Calculo Yermista</h1>
+              <p class="subtitle">Entrena tu mente con operaciones del 1 al 10, responde lo más rápido posible y supera tu mejor récord.</p>
+            </div>
+            <div class="record-chip">Mejor récord: <span id="lobbyBestScore">0</span></div>
+            <div class="record-chip">Puntaje acumulado: <span id="lobbyTotalScore">0</span></div>
+          </div>
+
+          <div class="mode-grid">
+            <button class="mode-button" data-mode="sum">Sumas 1-10</button>
+            <button class="mode-button" data-mode="sub">Restas 1-10</button>
+            <button class="mode-button" data-mode="mul">Multiplicaciones 1-10</button>
+            <button class="mode-button" data-mode="div">Divisiones 1-10</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="gameView" class="view">
+        <div class="game-shell">
+          <div class="game-top">
+            <div class="pill">
+              <span class="pill-label">Modo</span>
+              <span id="modeName" class="pill-value">Sumas 1-10</span>
+            </div>
+            <div class="pill">
+              <span class="pill-label">Puntaje</span>
+              <span id="liveScore" class="pill-value">0</span>
+            </div>
+          </div>
+
+          <div class="card operation-card">
+            <div class="operation-stack">
+              <div id="operationText" class="operation-text">3 + 4</div>
+              <input id="answerInput" class="answer-input" type="number" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="?" aria-label="Respuesta">
+              <p class="helper-text">Escribe tu respuesta y presiona Enter para pasar a la siguiente operación.</p>
+            </div>
+          </div>
+
+          <div class="timer-wrap">
+            <div class="timer-bar" aria-label="Tiempo restante">
+              <div id="timerFill" class="timer-fill"></div>
+            </div>
+            <p class="helper-text">Tiempo restante: <span id="timeLeftText">60.0</span>s</p>
+          </div>
+        </div>
+      </div>
+
+      <div id="resultView" class="view">
+        <div class="card">
+          <div class="brand">
+            <h2 class="title">Tiempo terminado</h2>
+            <p class="subtitle">Tu sesión terminó. Revisa tu marca y vuelve a intentarlo para mejorarla.</p>
+          </div>
+
+          <div class="result-grid">
+            <div class="result-box">
+              <span class="pill-label">Puntaje total</span>
+              <span id="finalScore" class="result-number">0</span>
+            </div>
+            <div class="result-box">
+              <span class="pill-label">Mejor récord</span>
+              <span id="bestScore" class="result-number">0</span>
+            </div>
+            <div class="result-box">
+              <span class="pill-label">Puntaje acumulado</span>
+              <span id="totalScore" class="result-number">0</span>
+            </div>
+          </div>
+
+          <div class="action-row">
+            <button id="retryButton" class="primary-action">Reintentar</button>
+            <button id="backToLobbyButton" class="secondary-action">Volver al lobby</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      const GAME_DURATION = 60;
+      const BEST_SCORE_KEY = "calculoYermistaBestScore";
+      const TOTAL_SCORE_KEY = "calculoYermistaTotalScore";
+
+      const views = {
+        lobby: document.getElementById("lobbyView"),
+        game: document.getElementById("gameView"),
+        result: document.getElementById("resultView")
+      };
+
+      const lobbyBestScore = document.getElementById("lobbyBestScore");
+      const lobbyTotalScore = document.getElementById("lobbyTotalScore");
+      const modeName = document.getElementById("modeName");
+      const liveScore = document.getElementById("liveScore");
+      const operationText = document.getElementById("operationText");
+      const answerInput = document.getElementById("answerInput");
+      const timerFill = document.getElementById("timerFill");
+      const timeLeftText = document.getElementById("timeLeftText");
+      const finalScore = document.getElementById("finalScore");
+      const bestScore = document.getElementById("bestScore");
+      const totalScore = document.getElementById("totalScore");
+      const retryButton = document.getElementById("retryButton");
+      const backToLobbyButton = document.getElementById("backToLobbyButton");
+      const modeButtons = document.querySelectorAll(".mode-button");
+
+      const state = {
+        mode: null,
+        score: 0,
+        timeLeft: GAME_DURATION,
+        running: false,
+        currentAnswer: null,
+        lastTimestamp: 0,
+        animationFrame: 0
+      };
+
+      const modeConfig = {
+        sum: {
+          label: "Sumas 1-10",
+          nextProblem() {
+            const a = randomInt(1, 10);
+            const b = randomInt(1, 10);
+            return { text: `${a} + ${b}`, answer: a + b };
+          }
+        },
+        sub: {
+          label: "Restas 1-10",
+          nextProblem() {
+            const a = randomInt(1, 10);
+            const b = randomInt(1, a);
+            return { text: `${a} - ${b}`, answer: a - b };
+          }
+        },
+        mul: {
+          label: "Multiplicaciones 1-10",
+          nextProblem() {
+            const a = randomInt(1, 10);
+            const b = randomInt(1, 10);
+            return { text: `${a} × ${b}`, answer: a * b };
+          }
+        },
+        div: {
+          label: "Divisiones 1-10",
+          nextProblem() {
+            const divisor = randomInt(1, 10);
+            const quotient = randomInt(1, 10);
+            const dividend = divisor * quotient;
+            return { text: `${dividend} ÷ ${divisor}`, answer: quotient };
+          }
+        }
+      };
+
+      function randomInt(min, max) {
+        return Math.floor(Math.random() * (max - min + 1)) + min;
+      }
+
+      function getBestScore() {
+        return Number(localStorage.getItem(BEST_SCORE_KEY) || 0);
+      }
+
+      function getTotalScore() {
+        return Number(localStorage.getItem(TOTAL_SCORE_KEY) || 0);
+      }
+
+      function setBestScore(score) {
+        localStorage.setItem(BEST_SCORE_KEY, String(score));
+      }
+
+      function setTotalScore(score) {
+        localStorage.setItem(TOTAL_SCORE_KEY, String(score));
+      }
+
+      function updateBestScoreDisplays() {
+        const storedBest = getBestScore();
+        const storedTotal = getTotalScore();
+        lobbyBestScore.textContent = storedBest;
+        bestScore.textContent = storedBest;
+        lobbyTotalScore.textContent = storedTotal;
+        totalScore.textContent = storedTotal;
+      }
+
+      function showView(name) {
+        Object.entries(views).forEach(([key, element]) => {
+          element.classList.toggle("active", key === name);
+        });
+      }
+
+      function clearFeedback() {
+        operationText.classList.remove("correct", "wrong");
+        answerInput.classList.remove("correct", "wrong");
+      }
+
+      function triggerFeedback(isCorrect) {
+        clearFeedback();
+        const className = isCorrect ? "correct" : "wrong";
+        operationText.classList.add(className);
+        answerInput.classList.add(className);
+      }
+
+      function nextProblem() {
+        const problem = modeConfig[state.mode].nextProblem();
+        state.currentAnswer = problem.answer;
+        operationText.textContent = problem.text;
+        answerInput.value = "";
+      }
+
+      function refreshScore() {
+        liveScore.textContent = state.score;
+      }
+
+      function updateTimerVisual() {
+        const ratio = Math.max(0, state.timeLeft / GAME_DURATION);
+        timerFill.style.width = `${ratio * 100}%`;
+        timerFill.classList.toggle("low", ratio < 0.25);
+        timeLeftText.textContent = state.timeLeft.toFixed(1);
+      }
+
+      function endGame() {
+        state.running = false;
+        cancelAnimationFrame(state.animationFrame);
+        answerInput.blur();
+
+        const storedBest = getBestScore();
+        if (state.score > storedBest) {
+          setBestScore(state.score);
+        }
+
+        finalScore.textContent = state.score;
+        updateBestScoreDisplays();
+        showView("result");
+      }
+
+      function tick(timestamp) {
+        if (!state.running) {
+          return;
+        }
+
+        if (!state.lastTimestamp) {
+          state.lastTimestamp = timestamp;
+        }
+
+        const elapsed = (timestamp - state.lastTimestamp) / 1000;
+        state.lastTimestamp = timestamp;
+        state.timeLeft = Math.max(0, state.timeLeft - elapsed);
+        updateTimerVisual();
+
+        if (state.timeLeft <= 0) {
+          endGame();
+          return;
+        }
+
+        state.animationFrame = requestAnimationFrame(tick);
+      }
+
+      function startGame(mode) {
+        state.mode = mode;
+        state.score = 0;
+        state.timeLeft = GAME_DURATION;
+        state.running = true;
+        state.lastTimestamp = 0;
+
+        modeName.textContent = modeConfig[mode].label;
+        refreshScore();
+        clearFeedback();
+        updateTimerVisual();
+        nextProblem();
+        showView("game");
+
+        requestAnimationFrame(() => {
+          answerInput.focus();
+          answerInput.select();
+        });
+
+        cancelAnimationFrame(state.animationFrame);
+        state.animationFrame = requestAnimationFrame(tick);
+      }
+
+      function handleAnswerInput() {
+        if (!state.running) {
+          return;
+        }
+
+        const value = answerInput.value.trim();
+        if (value === "" || value === "-" || value === "+") {
+          return;
+        }
+
+        const numericValue = Number(value);
+        if (!Number.isFinite(numericValue)) {
+          return;
+        }
+
+        const isCorrect = numericValue === state.currentAnswer;
+
+        if (isCorrect) {
+          state.score += 1;
+          setTotalScore(getTotalScore() + 1);
+          refreshScore();
+          updateBestScoreDisplays();
+        }
+
+        triggerFeedback(isCorrect);
+        nextProblem();
+
+        requestAnimationFrame(() => {
+          triggerFeedback(isCorrect);
+          answerInput.focus();
+        });
+      }
+
+      modeButtons.forEach((button) => {
+        button.addEventListener("click", () => startGame(button.dataset.mode));
+      });
+
+      answerInput.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          handleAnswerInput();
+        }
+      });
+
+      retryButton.addEventListener("click", () => {
+        if (state.mode) {
+          startGame(state.mode);
+        }
+      });
+
+      backToLobbyButton.addEventListener("click", () => {
+        state.running = false;
+        cancelAnimationFrame(state.animationFrame);
+        updateBestScoreDisplays();
+        showView("lobby");
+      });
+
+      updateBestScoreDisplays();
+    })();
+  </script>
+</body>
+</html>
